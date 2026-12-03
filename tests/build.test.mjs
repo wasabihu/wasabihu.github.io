@@ -14,6 +14,8 @@ test('生产构建仅含动态站资源及受保护函数路由',async()=>{
  const html=await readFile(join(output,'index.html'),'utf8');
  assert.match(html,/src="\/app\.mjs\?v=[a-zA-Z0-9-]+"/);
  assert.match(html,/href="\/cloud\.css\?v=[a-zA-Z0-9-]+"/);assert.doesNotMatch(html,/data\.js|data_export/);
+ const appJs=await readFile(join(output,'app.mjs'),'utf8');
+ assert.match(appJs,/from '\.\/store\.mjs\?v=[a-zA-Z0-9-]+'/);
  const headers=await readFile(join(output,'_headers'),'utf8');
  assert.match(headers,/Content-Security-Policy/);
  assert.match(headers,/\/\*\n(?:  .*\n)*?  X-Robots-Tag: noindex, nofollow/);

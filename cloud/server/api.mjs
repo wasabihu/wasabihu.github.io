@@ -34,7 +34,9 @@ export async function handleApi(request, env, resolver) {
       if (request.headers.get('origin') !== url.origin || request.headers.get('sec-fetch-site') === 'cross-site') throw new AppError(403,'请从本站管理页面保存收藏。');
       const body = await readBody(request);
       if (!body || typeof body !== 'object') throw new AppError(400,'收藏数据格式无效。');
-      return json(await writeDocument(env,body.version,body));
+      const saved = await writeDocument(env,body.version,body);
+      if (request.headers.get('x-ack') === 'minimal') return json({version:saved.version,updatedAt:saved.updatedAt,ok:true});
+      return json(saved);
     }
     if (['/admin','/admin/'].includes(url.pathname) && request.method === 'GET') {
       const asset = await env.ASSETS.fetch(new Request(new URL('/',url)));

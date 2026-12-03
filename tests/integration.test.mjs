@@ -29,6 +29,27 @@ test('错误内容类型、损坏 JSON 和超大请求拒绝',async()=>{
  assert.equal((await api.handleApi(req,env,resolver)).status,status);
  }
 });
+test('精简回执模式仅返回版本与时间戳，数据仍完整持久化到 D1',async()=>{
+  const current=await (await api.handleApi(request(),env,resolver)).json();
+  const next=structuredClone(current);
+  next.links['1'].push({id:'minimal-1',href:'https://minimal.example/',text:'精简回执测试',title:'',seq:'2'});
+  const req=new Request('https://nav.tidyuse.com/admin/api/bookmarks',{
+    method:'PUT',
+    headers:{'content-type':'application/json',origin:'https://nav.tidyuse.com','cf-access-jwt-assertion':token,'x-ack':'minimal'},
+    body:JSON.stringify(next)
+  });
+  const res=await api.handleApi(req,env,resolver);
+  assert.equal(res.status,200);
+  const ack=await res.json();
+  assert.equal(ack.ok,true);
+  assert.equal(ack.version,current.version+1);
+  assert.equal(typeof ack.updatedAt,'string');
+  assert.equal(ack.categories,undefined);
+  assert.equal(ack.links,undefined);
+  const reread=await (await api.handleApi(request(),env,resolver)).json();
+  assert.equal(reread.version,current.version+1);
+  assert.equal(reread.links['1'].some(l=>l.id==='minimal-1'),true);
+});
 test('管理页面使用无重定向首页资源且禁止缓存和索引',async()=>{
  const response=await api.handleApi(request('/admin/','GET',null,{auth:true}),{...env,ASSETS:{fetch:async req=>{assert.equal(new URL(req.url).pathname,'/');return new Response('<h1>管理</h1>',{headers:{'content-type':'text/html'}})}}},resolver);
  assert.equal(response.status,200);assert.equal(response.headers.get('cache-control'),'no-store');assert.match(response.headers.get('x-robots-tag'),/noindex/);assert.match(response.headers.get('content-security-policy'),/frame-ancestors 'none'/);
