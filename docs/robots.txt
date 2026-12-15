@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://wasabihu.github.io/blog/sitemap-index.xml
+Sitemap: https://wasabihu.github.io/blog/sitemap-0.xml
